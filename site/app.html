@@ -3,31 +3,37 @@
 <meta name="description" content="ハッピー全19店舗の2026年の台データ（G数・差枚）を、全店・店・機種・台ごとに10日分の推移で見る。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: 毎日スマホで開く台データの道具
    IDEA ホールのデータ表。日付を1つ選ぶと、全店→店→機種→台と同じ10日の窓で降りていける
    PICTURE 10日分の差枚の棒グラフ（日付を選ぶとその日が右端）。機種では台×日の色付き表
-   COLOUR 暖かい白地と墨色、選択はクレイ色。データはプラス緑・マイナス赤・G数は青
-   TYPE 見出しは Noto Serif JP、本文と数字はシステムのゴシック
+   COLOUR 淡いグレーのガラス面、選択は黒い丸ボタン、強調は黄緑1色。データはプラス緑・マイナス赤・G数は青
+   TYPE Inter（大きな数字は細字）と日本語ゴシック
    LAYOUT スマホは下にナビバー・縦積み。840px以上は左にナビレール、1100px以上は左に数字とグラフ・右に一覧 */
 :root{color-scheme:light dark;
---bg:light-dark(#FAF9F5,#1E1D1B);
---s1:light-dark(#F3F1EA,#262523);
---s2:light-dark(#ECE9DF,#2F2E2B);
---s3:light-dark(#E2DED1,#3A3935);
---ink:light-dark(#141413,#F2F0E8);
---ink2:light-dark(#5F5D56,#B4B1A6);
---line:light-dark(#DCD8CC,#45433E);
---pri:light-dark(#BD5D3A,#E68B66);
---onpri:light-dark(#FFFFFF,#2B1309);
---pc:light-dark(#F5DCCF,#5A3120);
---onpc:light-dark(#3D1708,#FFDCCD);
---pos:light-dark(#1C7A49,#5FC792);
---neg:light-dark(#B3261E,#FF8B80);
---gc:light-dark(#3E6AA6,#8FB3EA);
---serif:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;
---sans:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
+--bg:light-dark(#E7E7E4,#121212);
+--s1:light-dark(#F2F2EF,#1D1D1C);
+--s2:light-dark(#E0E0DC,#262625);
+--s3:light-dark(#D3D3CE,#333331);
+--glass:light-dark(rgb(255 255 255 / .55),rgb(255 255 255 / .045));
+--glass2:light-dark(rgb(255 255 255 / .8),rgb(255 255 255 / .08));
+--edge:light-dark(rgb(255 255 255 / .9),rgb(255 255 255 / .07));
+--ink:light-dark(#1A1A19,#EDEDE9);
+--ink2:light-dark(#6B6B66,#9E9E98);
+--line:light-dark(rgb(0 0 0 / .09),rgb(255 255 255 / .1));
+--pri:light-dark(#5F7000,#D7EA45);
+--onpri:#1A1A19;
+--acc:#D7EA45;
+--onacc:#1A1A19;
+--pc:light-dark(#1E1E1D,#EDEDE9);
+--onpc:light-dark(#FFFFFF,#151514);
+--rail:#1C1C1B;
+--pos:light-dark(#2E7D4F,#7FD49E);
+--neg:light-dark(#C0392B,#FF8F84);
+--gc:light-dark(#4C74B0,#93B5EA);
+--serif:"Inter","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;
+--sans:"Inter","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;
 --ease:cubic-bezier(.2,0,0,1);
 --gut-l:max(5vw,16px,env(safe-area-inset-left,0px));
 --gut-r:max(5vw,16px,env(safe-area-inset-right,0px))}
@@ -278,6 +284,90 @@ footer p{margin:0 0 4px}
 .mcard .us button b{font-weight:700}
 .mcard .us button.ok{background:var(--pc);color:var(--onpc);border-color:transparent}
 .mlist{display:grid;gap:8px}
+
+/* ===== 参考画像に寄せた見た目（淡いグレーのガラス面・丸いボタン・黒い細いメニュー・黄緑1色） ===== */
+body{background:radial-gradient(120% 80% at 50% -10%,light-dark(#F7F7F5,#1E1E1D),var(--bg) 60%) fixed,var(--bg)}
+.card,.kpi,.empty,.qc,.attr{background:var(--glass);border:1px solid var(--edge);box-shadow:0 1px 0 var(--edge) inset,0 12px 32px rgb(0 0 0 / .06),0 2px 6px rgb(0 0 0 / .03);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.card{border-radius:28px;padding:18px}
+.kpi{border-radius:22px;padding:14px 16px}
+.kpi span,.label,.qbt span{font-size:12px;letter-spacing:.01em}
+.kpi b{font-weight:300;font-size:clamp(26px,4vw,34px);letter-spacing:-.03em}
+.title{font-weight:400;font-size:clamp(28px,5.6vw,42px);letter-spacing:-.03em}
+.card h3,.sec,.shead h3{font-weight:500;letter-spacing:-.01em}
+.brand{font-weight:600}
+.brand span{color:var(--ink2);font-weight:300}
+/* メニュー: スマホは下に浮かぶ黒いバー、PCは左の細い黒いレール */
+.nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 6px;background:var(--rail);border-radius:26px;box-shadow:0 12px 30px rgb(0 0 0 / .25)}
+.nav button{color:#9A9A95;font-weight:500;font-size:11px}
+.nav button[aria-current=page]{color:#fff}
+.nav button[aria-current=page] .ic{background:#3A3A38;color:#fff;box-shadow:0 1px 0 rgb(255 255 255 / .12) inset}
+.nav .ic{height:34px;border-radius:12px}
+@media(min-width:840px){
+.nav{top:16px;bottom:16px;left:16px;right:auto;width:76px;padding:14px 0;border-right:0;background:var(--rail);border-radius:24px;gap:14px}
+.nav .ic{width:48px;height:44px;border-radius:14px}
+.rail-brand{background:var(--acc);color:var(--onacc);font:700 20px/1 var(--sans);border-radius:14px;width:44px;height:44px}
+.main{margin-left:108px}}
+.bar{background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:0}
+.datectl{background:var(--glass);border:1px solid var(--edge);box-shadow:0 4px 14px rgb(0 0 0 / .05)}
+/* 丸いボタン */
+.seg{border:0;gap:6px;overflow-x:auto;scrollbar-width:none;border-radius:0}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;border:1px solid var(--edge);border-radius:999px;background:var(--glass2);height:40px;padding:0 10px;font-weight:500;box-shadow:0 2px 8px rgb(0 0 0 / .04)}
+.seg button:first-child{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--pc);color:var(--onpc);border-color:transparent}
+.chip{height:36px;border-radius:999px;border:1px solid var(--edge);background:var(--glass2);font-weight:500;box-shadow:0 2px 8px rgb(0 0 0 / .04)}
+.storebtn,.more,.btn,.search input,.qsel,.tin,.qexpr,.step,.qkeys button,.qmodes button{border-radius:999px;border-color:var(--edge);background:var(--glass2)}
+.qexpr,.qmodes button,.tin{border-radius:16px}
+.storebtn{height:40px;padding:0 12px 0 16px;font-weight:600}
+.btn.fill{background:var(--acc);color:var(--onacc)}
+.sgrid button,.tgrid button{background:var(--glass2);border:1px solid var(--edge);border-radius:20px;box-shadow:0 2px 10px rgb(0 0 0 / .04)}
+.tgrid .v{font-weight:300;font-size:24px;letter-spacing:-.02em}
+.tgrid .aim{color:var(--ink);font-weight:600}
+.tgrid .aim::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;vertical-align:1px;box-shadow:0 0 0 2px light-dark(rgb(0 0 0 / .08),transparent)}
+/* 大きな数字 */
+.hero{background:var(--glass);color:var(--ink);border:1px solid var(--edge);box-shadow:0 1px 0 var(--edge) inset,0 12px 32px rgb(0 0 0 / .06);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.hero span,.hero small{color:var(--ink2);opacity:1}
+.hero b{font-weight:300;font-size:clamp(44px,12vw,72px);letter-spacing:-.04em}
+.hero .two b{font-weight:400;font-size:22px;color:var(--ink)}
+.hero .chipn{justify-self:start;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--acc);color:var(--onacc)}
+.hero .chipn.neg{background:light-dark(#F3D7D3,#4A2522);color:var(--neg)}
+.qbt div{background:var(--glass2);border:1px solid var(--edge);border-radius:18px}
+.qbt b{font-weight:300;font-size:28px;letter-spacing:-.02em}
+.qhead .big{font-weight:300;color:var(--ink)}
+/* 一覧 */
+.list{gap:6px;border-radius:0;overflow:visible}
+.row,.aimrow,.qrow{background:var(--glass2);border:1px solid var(--edge);border-radius:18px}
+.row .val,.aimrow .ev{font-weight:400}
+.aimrow .ev{font-size:22px;letter-spacing:-.02em}
+.badge{background:var(--acc);color:var(--onacc)}
+.badge.q{background:var(--s3);color:var(--ink2)}
+.mcard{background:var(--glass2);border:1px solid var(--edge)}
+.mcard .us button{border-radius:999px;background:var(--glass);border-color:var(--edge)}
+.mcard .us button.ok{background:var(--acc);color:var(--onacc)}
+.pick button{background:var(--glass2)}
+.pick button[aria-pressed=true],.sgrid button[aria-pressed=true]{background:var(--pc);color:var(--onpc)}
+.tbl tr.cur td{background:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--ink)}
+.fig .xl.cur{fill:var(--ink);font-weight:700}
+.fig .selbg{fill:var(--acc);opacity:.28}
+.fig .brate{fill:#9DB21A}
+.loading .barx i{background:var(--acc)}
+dialog.sheet{background:light-dark(#EDEDEA,#181817)}
+/* 台×日の表: 台番と選んだ日を左に固定し、過去の日は横スクロール */
+.heatwrap{background:transparent;border-radius:18px}
+.heat.pin{--solid:light-dark(#F0F0ED,#1E1E1D)}
+.heat.pin th,.heat.pin td:first-child{background:var(--solid)}
+.heat.pin th:first-child,.heat.pin td:first-child{width:72px;min-width:72px;max-width:72px}
+.heat.pin th:nth-child(2),.heat.pin td:nth-child(2){position:sticky;left:72px;z-index:2;min-width:70px;background-color:var(--solid);box-shadow:inset 0 0 0 2px var(--ink),8px 0 10px -8px rgb(0 0 0 / .35)}
+.heat.pin td:nth-child(2).c-pos{background:linear-gradient(color-mix(in srgb,var(--pos) var(--a),transparent),color-mix(in srgb,var(--pos) var(--a),transparent)),var(--solid)}
+.heat.pin td:nth-child(2).c-neg{background:linear-gradient(color-mix(in srgb,var(--neg) var(--a),transparent),color-mix(in srgb,var(--neg) var(--a),transparent)),var(--solid)}
+.heat.pin td:nth-child(2).c-g{background:linear-gradient(color-mix(in srgb,var(--gc) var(--a),transparent),color-mix(in srgb,var(--gc) var(--a),transparent)),var(--solid)}
+.heat.pin th:nth-child(2){color:var(--onacc);background:var(--acc);box-shadow:8px 0 10px -8px rgb(0 0 0 / .35)}
+.heat.pin th span{display:block}
+.heat.pin th small{display:block;font-weight:400;font-size:11px}
+.heat.pin th small.sat{color:var(--gc)}.heat.pin th small.sun{color:var(--neg)}
+.heat.pin th:nth-child(2) small{color:var(--onacc)}
+.heat.pin td.cur{border-radius:6px}
+.heat td:first-child button{border-radius:999px;background:var(--glass2);border:1px solid var(--edge)}
 </style>
 
 <div class="app">

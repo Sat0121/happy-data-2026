@@ -222,6 +222,7 @@ function viewDay() {
   let yr = 0, mo = 0; const ym = DAYS[t].slice(0, 7);
   for (let i = 0; i <= t; i++) { const x = chainDay(i); if (!x) continue; yr += x[1]; if (DAYS[i].startsWith(ym)) mo += x[1]; }
   const hero = h('div', 'hero'); hero.append(h('span', '', `全店の合計差枚（${md(t)}）`), h('b', '', cd ? sgn(cd[1]) + '枚' : 'データなし'));
+  if (cd && pd >= 0) { const dl = cd[1] - chainDay(pd)[1]; hero.append(h('span', 'chipn' + (dl < 0 ? ' neg' : ''), `前日比 ${sgn(dl)}枚`)); }
   const two = h('div', 'two');
   [[`${+ym.slice(5)}月の累計`, mo], [`${DAYS[0].slice(0, 4)}年の累計（1/1〜）`, yr]].forEach(([l, v]) => { const d = h('div'); d.append(h('small', '', l), h('b', '', sgn(v) + '枚')); two.append(d); });
   hero.append(two); if (cd) hero.append(h('small', '', `${num(cd[0])}台・平均${num(val(cd, 'g'))}G・プラス${num(cd[3])}台`));
@@ -307,15 +308,16 @@ function viewModel(S) {
   hd.append(ld); w.append(hd);
   const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left');
   left.append(kpis(x, pd >= 0 ? gd(pd) : null), metChart(t, st.met, gd));
-  // 台 × 日 の表
-  const days = win10(t), units = [];
+  // 台 × 日 の表: 左に台番と選んだ日を固定し、右へスクロールすると過去の日（30日分）
+  const days = []; for (let i = t; i >= Math.max(0, t - 29); i--) days.push(i);
+  const units = [];
   for (let u = 0; u < S.U; u++) if (days.some(i => S.mm[u][i] === m)) units.push(u);
-  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '台ごとの10日間'), h('span', 'label', `${units.length}台`));
+  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '台ごとの過去データ'), h('span', 'label', `${units.length}台 · ${days.length}日分`));
   const gm = st.gmet;
   c.append(ch, seg([['d', '差枚'], ['g', 'G数']], gm, v => { st.gmet = v; LS.set('hp-gmet', v); render(); }, '表の数字'));
-  const wrap = h('div', 'heatwrap'), tb = h('table', 'heat'), th = h('thead'), tr = h('tr');
+  const wrap = h('div', 'heatwrap'), tb = h('table', 'heat pin'), th = h('thead'), tr = h('tr');
   tr.append(h('th', '', '台番'));
-  days.forEach(i => { const c2 = h('th', i === t ? 'cur' : '', md(i)); tr.append(c2); });
+  days.forEach(i => { const c2 = h('th', i === t ? 'cur' : ''); c2.append(h('span', '', md(i)), h('small', wdOf(i) === 6 ? 'sat' : wdOf(i) === 0 ? 'sun' : '', WD[wdOf(i)])); tr.append(c2); });
   tr.append(h('th', 'tot', gm === 'd' ? '合計' : '平均'));
   th.append(tr); tb.append(th);
   const body = h('tbody'), colSum = days.map(() => [0, 0]);
@@ -337,14 +339,14 @@ function viewModel(S) {
       else { cell.textContent = '—'; cell.classList.add('na'); }
       r.append(cell);
     });
-    const tc = h('td', 'tot ' + (gm === 'd' ? tone(tot) : ''), cnt ? (gm === 'd' ? sgn(tot) : num(tot / cnt)) : '—'); r.append(tc);
+    r.append(h('td', 'tot ' + (gm === 'd' ? tone(tot) : ''), cnt ? (gm === 'd' ? sgn(tot) : num(tot / cnt)) : '—'));
     body.append(r);
   });
   tb.append(body);
   const tf = h('tfoot'), fr = h('tr'); fr.append(h('td', '', '平均'));
-  colSum.forEach(([s, n]) => fr.append(h('td', '', n ? (gm === 'd' ? sgn(s / n) : num(s / n)) : '—'))); fr.append(h('td', 'tot', ''));
+  colSum.forEach(([s2, n], j) => fr.append(h('td', days[j] === t ? 'cur' : '', n ? (gm === 'd' ? sgn(s2 / n) : num(s2 / n)) : '—'))); fr.append(h('td', 'tot', ''));
   tf.append(fr); tb.append(tf); wrap.append(tb);
-  c.append(wrap, h('p', 'note', '「別機種」はその日ほかの機種が入っていた台番です。台番号を押すと、その台の10日間が出ます。'));
+  c.append(wrap, h('p', 'note', `左の2列（台番と${md(t)}）は固定です。表を横にスクロールすると、過去の日にさかのぼれます。「別機種」はその日ほかの機種が入っていた台番です。台番号を押すと、その台の詳細が出ます。`));
   right.append(c); cols.append(left, right); w.append(cols);
   return w;
 }
@@ -495,7 +497,7 @@ function viewModels(A) {
     mc.append(h('div', 'st', `${rs.length}台` + (b ? ` · 答え合わせ: 狙い台の平均 ${sgn(b.avg)}枚（この機種の平均 ${sgn(b.base)}）、勝率${b.win}%、延べ${b.n}台` : '')));
     const us = h('div', 'us');
     top.forEach(r => { const ub = btn(r[U_EXP] >= A.th ? 'ok' : ''); ub.append(h('b', '', r[U_UNIT]), ' ' + sgn(r[U_EXP])); ub.setAttribute('aria-label', `${r[U_UNIT]}番 期待差枚${sgn(r[U_EXP])}`); ub.addEventListener('click', () => openUnitAI(A, r)); us.append(ub); });
-    const go2 = btn('chip', '10日間の台データ'); go2.addEventListener('click', () => { st.mname = name; LS.set('hp-mname', name); go('model', A.id); });
+    const go2 = btn('chip', '過去の台データ'); go2.addEventListener('click', () => { st.mname = name; LS.set('hp-mname', name); go('model', A.id); });
     mc.append(us, go2); ml.append(mc);
   });
   c.append(ml);
