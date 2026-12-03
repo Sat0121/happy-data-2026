@@ -14,3 +14,14 @@
 ```
 python3 tools/build.py && python3 tools/make_index.py
 ```
+
+## 毎日の更新
+
+スプレッドシート（ドライブ「Happy札幌市内」/過去データ）の続きの行を読み、`raw/` に足してページを作り直す。
+手順は `tools/ROUTINE.md`。`sync_state.json` に店ごとのシートIDと、次に読む行が入っている。
+
+```
+python3 tools/plan_reads.py      # 店ごとに読む範囲を出す
+# → 読み出し結果を incoming/<店名>@<行>.json に置く（毎日のCSVをそのまま置いてもよい）
+sh tools/update_site.sh          # 足して、作り直して、push
+```
