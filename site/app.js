@@ -102,7 +102,7 @@ async function render() {
     const name = (STORES.find(s => s.id === st.sid) || {}).name || '';
     const ld = h('div', 'loading'); const bx = h('div', 'barx'); bx.appendChild(h('i')); const p = h('span', '', ''); p.id = 'prog';
     ld.append(bx, h('span', '', `${name}のデータを読み込み中`), p); V.replaceChildren(ld);
-    try { S = await loadStore(st.sid); } catch (e) { if (my === tok) { V.replaceChildren(h('div', 'wrap'), ); V.firstChild.append(h('div', 'empty', e.message)); } return; }
+    try { S = await loadStore(st.sid); } catch (e) { if (my === tok) { const ew = h('div', 'wrap'); ew.append(h('div', 'empty', e.message)); V.replaceChildren(ew); } return; }
     if (my !== tok) return;
   }
   V.replaceChildren(st.view === 'store' ? viewStore(S) : st.view === 'model' ? viewModel(S) : viewSearch(S));
@@ -149,7 +149,7 @@ function barChart(items, kind, cls) {
         s.appendChild(sv('rect', { x: cx - w / 2, y: y1, width: w, height: Math.max(1.5, y2 - y1), rx: Math.min(5, w / 4), class: c + (it.sel ? ' sel' : '') }));
         const t = sv('text', { x: cx, y: it.v >= 0 ? y1 - 6 : y2 + 14, 'text-anchor': 'middle', class: 'vl', 'font-size': fs }); t.textContent = shortV(it.v, kind); s.appendChild(t);
       } else { const t = sv('text', { x: cx, y: y0 - 6, 'text-anchor': 'middle', 'font-size': fs }); t.textContent = 'なし'; s.appendChild(t); }
-      const a = sv('text', { x: cx, y: H - 20, 'text-anchor': 'middle', class: 'xl' + (it.sel ? ' cur' : ''), 'font-size': fs }); a.textContent = it.lab; s.appendChild(a);
+      const a = sv('text', { x: cx, y: H - 20, 'text-anchor': 'middle', class: 'xl' + (it.sel ? ' cur' : ''), 'font-size': fs }); a.textContent = bw < 40 ? it.lab.split('/').pop() : it.lab; s.appendChild(a);
       const b = sv('text', { x: cx, y: H - 5, 'text-anchor': 'middle', class: 'xl2' + (it.wd === 6 ? ' sat' : it.wd === 0 ? ' sun' : ''), 'font-size': fs }); b.textContent = WD[it.wd]; s.appendChild(b);
     });
   };
