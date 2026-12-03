@@ -237,12 +237,53 @@ dialog.sheet::backdrop{background:rgb(0 0 0 / .42)}
 @media(prefers-reduced-motion:reduce){.loading .barx i{animation:none;width:100%}}
 footer{max-width:1240px;margin:0 auto;padding:8px var(--gut-r) 24px var(--gut-l);font-size:13px;color:var(--ink2)}
 footer p{margin:0 0 4px}
+
+/* トップ・狙い台 */
+.hero{background:var(--pc);color:var(--onpc);border-radius:28px;padding:18px 20px;display:grid;gap:4px}
+.hero span{font-size:14px;opacity:.85}
+.hero b{font-size:clamp(34px,9vw,52px);font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+.hero small{font-size:14px;font-variant-numeric:tabular-nums}
+.hero .two{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+.hero .two div{display:grid}
+.hero .two b{font-size:22px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tgrid button{border:1px solid var(--line);background:var(--bg);border-radius:18px;padding:12px 14px;display:grid;gap:2px;text-align:left;align-content:start}
+.tgrid button b{font-size:17px}
+.tgrid .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tgrid small{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.tgrid .aim{color:var(--pri);font-weight:600}
+.aimrow{border:0;width:100%;text-align:left;background:var(--s1);display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-radius:0}
+.aimrow .rk{font-size:14px;color:var(--ink2);font-weight:700;grid-row:span 3;align-self:start;padding-top:3px}
+.aimrow .u{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.aimrow .m{font-size:13px;color:var(--ink2);overflow-wrap:anywhere}
+.aimrow .ev{grid-row:span 2;text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.aimrow .ev small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.aimrow .f{grid-column:2/4;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.aimrow.weak .ev{color:var(--ink2)}
+.badge{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--pc);color:var(--onpc);margin-left:6px;vertical-align:2px;white-space:nowrap}
+.badge.q{background:var(--s3);color:var(--ink2)}
+.xtw{overflow-x:auto}
+.xt{width:100%;border-collapse:separate;border-spacing:0 2px;font-variant-numeric:tabular-nums;font-size:14px}
+.xt th{font-size:12px;color:var(--ink2);font-weight:600;text-align:right;padding:4px 6px;white-space:nowrap}
+.xt th:first-child,.xt td:first-child{text-align:left;white-space:normal}
+.xt td{padding:7px 6px;text-align:right;white-space:nowrap}
+.xt tr.grp td{padding:14px 6px 2px;font-weight:700;font-size:13px;color:var(--ink2)}
+.xt td.hp{background:color-mix(in srgb,var(--pos) var(--a),transparent);border-radius:6px}
+.xt td.hn{background:color-mix(in srgb,var(--neg) var(--a),transparent);border-radius:6px}
+.mcard{display:grid;gap:8px;background:var(--bg);border-radius:18px;padding:12px 14px}
+.mcard h4{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.mcard .st{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.mcard .us{display:flex;gap:6px;flex-wrap:wrap}
+.mcard .us button{border:1px solid var(--line);background:var(--s1);border-radius:10px;padding:4px 10px;font-size:14px;font-variant-numeric:tabular-nums}
+.mcard .us button b{font-weight:700}
+.mcard .us button.ok{background:var(--pc);color:var(--onpc);border-color:transparent}
+.mlist{display:grid;gap:8px}
 </style>
 
 <div class="app">
   <nav class="nav" id="nav" aria-label="表示の切り替え">
     <div class="rail-brand" aria-hidden="true">H</div>
-    <button type="button" data-v="day"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>全店</button>
+    <button type="button" data-v="day"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>トップ</button>
     <button type="button" data-v="store"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v10h16V10M4 10h16M9 20v-5h6v5"/></svg></span>店舗</button>
     <button type="button" data-v="model"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="14" height="17" rx="2.5"/><rect x="7" y="7" width="8" height="5" rx="1"/><path d="M18 9h2v5M7 16h3"/></svg></span>機種</button>
     <button type="button" data-v="search"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>条件で探す</button>
@@ -260,6 +301,7 @@ footer p{margin:0 0 4px}
     <footer id="foot">
       <p>データ: みんレポの台データ（G数・差枚）。G数はボーナス中も含むみんレポの数え方です。</p>
       <p>10/7・10/8 は全店ともデータがありません。当別は今年のデータがないため入っていません。</p>
+      <p>狙い台・期待差枚は、過去の台データから機械学習で出した目安です（7〜9月で調整し、10/1〜12/2で答え合わせ）。当たる保証はありません。</p>
     </footer>
   </div>
 </div>

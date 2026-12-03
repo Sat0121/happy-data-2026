@@ -70,7 +70,8 @@ function modelNear(S, u, e) {
 }
 
 /* ---------- 状態と画面の切り替え ---------- */
-const st = { view: 'day', sid: LS.get('hp-sid', 'asabu'), t: 0, met: LS.get('hp-met', 'avg'), dsort: LS.get('hp-dsort', 'avg'), msort: LS.get('hp-msort', 'n'), mname: LS.get('hp-mname', ''), gmet: LS.get('hp-gmet', 'd'), qscope: LS.get('hp-qscope', 'all'), qe: 'sel', span: +LS.get('hp-span', '30'), mlimit: 30 };
+const st = { view: 'day', sid: LS.get('hp-sid', 'asabu'), t: 0, met: LS.get('hp-met', 'avg'), dsort: LS.get('hp-dsort', 'avg'), msort: LS.get('hp-msort', 'n'), mname: LS.get('hp-mname', ''), gmet: LS.get('hp-gmet', 'd'), qscope: LS.get('hp-qscope', 'all'), qe: 'sel', span: +LS.get('hp-span', '30'), mlimit: 30, stab: LS.get('hp-stab', 'ai'), nosmart: !!LS.get('hp-nosmart', ''), nooki: !!LS.get('hp-nooki', ''), tsort: LS.get('hp-tsort', 'aim') };
+if (!['ai', 'table', 'models', 'data'].includes(st.stab)) st.stab = 'ai';
 const VIEWS = ['day', 'store', 'model', 'search'];
 function go(view, sid) {
   if (sid) { st.sid = sid; LS.set('hp-sid', sid); }
@@ -91,12 +92,22 @@ function updateBar() {
   const inp = $('dIn'); inp.min = DAYS[0]; inp.max = DAYS[N - 1]; inp.value = DAYS[st.t];
   const w = wdOf(st.t), el = $('dW'); el.textContent = WD[w]; el.className = 'wd' + (w === 6 ? ' sat' : w === 0 ? ' sun' : '');
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === st.view ? 'page' : 'false'));
+  document.querySelector('.datectl').style.visibility = st.view === 'store' && st.stab !== 'data' ? 'hidden' : '';
 }
 let tok = 0;
 async function render() {
   const my = ++tok; updateBar();
   const V = $('view');
   if (st.view === 'day') { V.replaceChildren(viewDay()); return; }
+  if (st.view === 'store' && st.stab !== 'data') {
+    let A = AIC[st.sid];
+    if (!A) {
+      const ld = h('div', 'loading'); const bx = h('div', 'barx'); bx.appendChild(h('i')); ld.append(bx, h('span', '', '狙い台を読み込み中')); V.replaceChildren(ld);
+      try { A = await loadAI(st.sid); } catch (e) { if (my === tok) { const ew = h('div', 'wrap'); ew.append(h('div', 'empty', e.message)); V.replaceChildren(ew); } return; }
+      if (my !== tok) return;
+    }
+    V.replaceChildren(st.stab === 'table' ? viewTable(A) : st.stab === 'models' ? viewModels(A) : viewAI(A)); return;
+  }
   let S = SC[st.sid];
   if (!S) {
     const name = (STORES.find(s => s.id === st.sid) || {}).name || '';
@@ -196,27 +207,48 @@ function storeBtn(S) {
   b.setAttribute('aria-label', `店舗を選ぶ（いまは${S.name}）`); b.addEventListener('click', openStorePick); return b;
 }
 
-/* ---------- 全店（日ごと） ---------- */
+/* ---------- トップ（全店） ---------- */
 function viewDay() {
   const t = st.t, w = h('div', 'wrap'), cd = chainDay(t), pd = prevDay(t, chainDay);
   const rows = STORES.map(s => ({ s, x: s.day[t] })).filter(r => r.x);
-  const best = rows.slice().sort((a, b) => val(b.x, 'avg') - val(a.x, 'avg'))[0];
   const hd = h('div', 'vhead'); hd.append(h('h2', 'title', `${mdw(t)}の全店`));
+  const best = rows.slice().sort((a, b) => val(b.x, 'avg') - val(a.x, 'avg'))[0];
   const ld = h('p', 'lede');
   if (cd) { ld.append('全店の平均は '); ld.append(h('b', tone(val(cd, 'avg')), sgn(val(cd, 'avg')) + '枚')); if (best) { ld.append('。いちばん出たのは'); ld.append(h('b', '', best.s.name)); ld.append(`（平均${sgn(val(best.x, 'avg'))}枚）`); } }
   else ld.append('この日はどの店もデータがありません。');
   hd.append(ld); w.append(hd);
   const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left');
-  left.append(kpis(cd, pd >= 0 ? chainDay(pd) : null), metChart(t, st.met, chainDay));
-  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '店ごとの結果'), h('span', 'label', `${rows.length}店`));
-  const so = st.dsort;
-  c.append(ch, chips(Object.entries(METS).map(([k, v]) => [k, v[0] + '順']), so, v => { st.dsort = v; LS.set('hp-dsort', v); render(); }, '並べ替え'));
-  rows.sort((a, b) => val(b.x, so) - val(a.x, so));
-  const maxAbs = Math.max(1, ...rows.map(r => Math.abs(val(r.x, so) || 0)));
-  const ls = h('div', 'list');
-  if (!rows.length) ls.append(h('div', 'empty', 'この日のデータはありません'));
-  rows.forEach(({ s, x }) => ls.append(listRow(s.name, `${num(x[0])}台`, `平均${num(val(x, 'g'))}G · 勝率${pct(val(x, 'win'))} · 総${sgn(x[1])}`, val(x, so), so, win10(t).map(i => val(s.day[i], 'avg')), maxAbs, () => go('store', s.id))));
-  c.append(ls); right.append(c);
+  // 全店の合計差枚
+  let yr = 0, mo = 0; const ym = DAYS[t].slice(0, 7);
+  for (let i = 0; i <= t; i++) { const x = chainDay(i); if (!x) continue; yr += x[1]; if (DAYS[i].startsWith(ym)) mo += x[1]; }
+  const hero = h('div', 'hero'); hero.append(h('span', '', `全店の合計差枚（${md(t)}）`), h('b', '', cd ? sgn(cd[1]) + '枚' : 'データなし'));
+  const two = h('div', 'two');
+  [[`${+ym.slice(5)}月の累計`, mo], [`${DAYS[0].slice(0, 4)}年の累計（1/1〜）`, yr]].forEach(([l, v]) => { const d = h('div'); d.append(h('small', '', l), h('b', '', sgn(v) + '枚')); two.append(d); });
+  hero.append(two); if (cd) hero.append(h('small', '', `${num(cd[0])}台・平均${num(val(cd, 'g'))}G・プラス${num(cd[3])}台`));
+  left.append(hero, kpis(cd, pd >= 0 ? chainDay(pd) : null), metChart(t, st.met, chainDay));
+  // 店ボタン
+  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '店舗を見る'), h('span', 'label', `${STORES.length}店`));
+  const so = st.tsort, tgt = SUM ? isoMdw(SUM.target) : '';
+  c.append(ch, chips([['aim', '狙い台が多い順'], ['avg', '平均差枚順'], ['sum', '総差枚順'], ['win', '勝率順']], so, v => { st.tsort = v; LS.set('hp-tsort', v); render(); }, '並べ替え', true));
+  const ai = id => (SUM && SUM.stores[id]) || null;
+  const list = STORES.map(s => ({ s, x: s.day[t], a: ai(s.id) }));
+  const key = r => so === 'aim' ? (r.a ? r.a.picks * 1e5 + r.a.top : -1e9) : (r.x ? val(r.x, so) : -1e12);
+  list.sort((p, q) => key(q) - key(p));
+  const g = h('div', 'tgrid');
+  list.forEach(({ s, x, a }) => {
+    const b = btn(''), met = so === 'aim' ? 'sum' : so, v = x ? val(x, met) : null;
+    b.append(h('b', '', s.name), h('span', 'v ' + (met === 'win' ? '' : tone(v)), x ? fmtMet(v, met) : 'データなし'), h('small', '', x ? (met === 'sum' ? `平均${sgn(val(x, 'avg'))} · 勝率${pct(val(x, 'win'))}` : `総${sgn(x[1])} · ${num(x[0])}台`) : ''));
+    if (a) b.append(h('small', a.picks ? 'aim' : '', a.picks ? `${isoMd(SUM.target)}の狙い台 ${a.picks}台` : `狙い台なし（最高${sgn(a.top)}）`));
+    b.setAttribute('aria-label', `${s.name}を見る`);
+    b.addEventListener('click', () => go('store', s.id)); g.append(b);
+  });
+  c.append(g, h('p', 'note', SUM ? `狙い台は ${isoMdw(SUM.base)}までのデータで ${tgt}に向けて選んだ、期待差枚 +${num(SUM.th)} 以上の台の数です。` : '狙い台のデータはまだありません。'));
+  right.append(c);
+  if (SUM && SUM.chain_bt && SUM.chain_bt.all) {
+    const cb = SUM.chain_bt.all, bc = h('div', 'card'); bc.append(h('h3', '', '狙い台の答え合わせ（全店）'));
+    bc.append(h('p', 'note', `${isoMd(SUM.bt_period[0])}〜${isoMd(SUM.bt_period[1])}に毎日その日より前のデータだけで選んでいたら、狙い台は延べ${num(cb.n)}台で平均${sgn(cb.avg)}枚（全台の平均は${sgn(cb.base)}枚）、勝率${cb.win}%でした。店ごとの成績は各店の「狙い台」にあります。`));
+    right.append(bc);
+  }
   cols.append(left, right); w.append(cols);
   return w;
 }
@@ -225,7 +257,7 @@ function viewDay() {
 function viewStore(S) {
   const t = st.t, si = STORES.find(s => s.id === S.id), gd = i => si.day[i], x = gd(t), pd = prevDay(t, gd);
   const w = h('div', 'wrap'), hd = h('div', 'vhead');
-  hd.append(storeBtn(S), h('h2', 'title', `${S.name}　${mdw(t)}`));
+  hd.append(storeBtn(S), storeTabs(), h('h2', 'title', `${S.name}　${mdw(t)}`));
   const ld = h('p', 'lede');
   if (x) { ld.append(`${num(x[0])}台で平均 `); ld.append(h('b', tone(val(x, 'avg')), sgn(val(x, 'avg')) + '枚')); ld.append(`、勝率${pct(val(x, 'win'))}。`); if (pd >= 0) ld.append(`前日（${md(pd)}）は平均${sgn(val(gd(pd), 'avg'))}枚。`); }
   else ld.append('この日のデータはありません。');
@@ -317,17 +349,189 @@ function viewModel(S) {
   return w;
 }
 
+/* ---------- 狙い台（tools/ai/ai.py が毎朝作る data/ai/*.json） ----------
+   選び方: 総合順位の高い順に 1機種5台・1店10台まで取り、そのうち期待差枚が +500 以上の台。
+   成績: 7〜9月で決めた選び方を、10/1〜12/2 に「その日より前のデータだけ」で毎日当てはめた答え合わせ。 */
+let SUM = null;
+const AIC = {}, AIP = {};
+const FOCUS = { minami6: ['ヴァルヴレイヴ2'], asabu: ['カバネリ'] };
+const U_UNIT = 0, U_M = 1, U_EXP = 2, U_SC = 3, U_SM = 4, U_OK = 5, U_D1 = 6, U_G1 = 7, U_MI = 8, U_PL = 9, U_D7 = 10, U_G7 = 11;
+function loadAI(id) {
+  if (AIC[id]) return Promise.resolve(AIC[id]);
+  if (!AIP[id]) {
+    AIP[id] = fetch('data/ai/' + id + '.json').then(r => { if (!r.ok) throw new Error('狙い台のデータを読み込めませんでした（' + r.status + '）'); return r.json(); }).then(j => (AIC[id] = j));
+    AIP[id].catch(() => { delete AIP[id]; });
+  }
+  return AIP[id];
+}
+const isoMdw = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${m}/${d}（${WD[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）`; };
+const isoMd = s => { if (!s) return ''; const [, m, d] = s.split('-').map(Number); return `${m}/${d}`; };
+const aiKey = () => st.nosmart ? (st.nooki ? 'none' : 'nosmart') : (st.nooki ? 'nooki' : 'all');
+const aiRows = A => A.units.filter(r => !(st.nosmart && r[U_SM]) && !(st.nooki && r[U_OK]));
+function aiPick(rows, perModel, cap, th) {  // rows は総合順位の順
+  const c = {}, out = [];
+  for (const r of rows) { if ((c[r[U_M]] || 0) >= perModel) continue; c[r[U_M]] = (c[r[U_M]] || 0) + 1; out.push(r); if (out.length >= cap) break; }
+  return th == null ? out : out.filter(r => r[U_EXP] >= th);
+}
+const isFocus = (sid, name) => (FOCUS[sid] || []).some(k => name.includes(k));
+function filterChips() {
+  const s = h('div', 'wchips'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', '機種の絞り込み');
+  [['nosmart', 'スマスロを除く'], ['nooki', '沖スロを除く']].forEach(([k, t]) => {
+    const b = btn('chip', t); b.setAttribute('aria-pressed', st[k] ? 'true' : 'false');
+    b.addEventListener('click', () => { st[k] = !st[k]; LS.set('hp-' + k, st[k] ? '1' : ''); render(); }); s.append(b);
+  });
+  return s;
+}
+const fLabel = () => st.nosmart && st.nooki ? 'スマスロ・沖スロを除いたとき' : st.nosmart ? 'スマスロを除いたとき' : st.nooki ? '沖スロを除いたとき' : '絞り込みなし';
+function storeTabs() {
+  return seg([['ai', '狙い台'], ['table', '期待値表'], ['models', '機種別'], ['data', '日ごと']], st.stab, v => { st.stab = v; LS.set('hp-stab', v); st.mlimit = 30; render(); window.scrollTo(0, 0); }, '店のページ');
+}
+function aiHead(A, sub) {
+  const hd = h('div', 'vhead'), sb = btn('storebtn'); sb.append(h('span', '', A.name)); sb.insertAdjacentHTML('beforeend', ICON_DOWN);
+  sb.setAttribute('aria-label', `店舗を選ぶ（いまは${A.name}）`); sb.addEventListener('click', openStorePick);
+  hd.append(sb, storeTabs(), h('h2', 'title', sub[0]), h('p', 'lede', sub[1]));
+  return hd;
+}
+function aimRow(A, r, rank, weak) {
+  const b = btn('aimrow' + (weak ? ' weak' : '')), u = h('div', 'u', r[U_UNIT] + '番');
+  const tags = []; if (r[U_SM]) tags.push('スマスロ'); if (r[U_OK]) tags.push('沖スロ');
+  const m = h('div', 'm', A.models[r[U_M]]); if (isFocus(A.id, A.models[r[U_M]])) m.append(h('span', 'badge', '注目'));
+  const ev = h('div', 'ev ' + (weak ? '' : 'pos'), sgn(r[U_EXP])); ev.append(h('small', '', '期待差枚'));
+  const f = [];
+  f.push('前日 ' + (r[U_D1] == null ? 'データなし' : `${sgn(r[U_D1])}枚・${num(r[U_G1])}G`));
+  if (r[U_MI]) f.push(`${r[U_MI]}日連続マイナス`); else if (r[U_PL]) f.push(`${r[U_PL]}日連続プラス`);
+  if (r[U_D7] != null) f.push(`7日 ${sgn(r[U_D7])}枚・平均${num(r[U_G7])}G`);
+  b.append(h('div', 'rk', rank), u, ev, m, h('div', 'f', f.join(' · ')));
+  b.setAttribute('aria-label', `${r[U_UNIT]}番 ${A.models[r[U_M]]} 期待差枚${sgn(r[U_EXP])}`);
+  b.addEventListener('click', () => openUnitAI(A, r));
+  return b;
+}
+function btCard(A, key, title) {
+  const s = (A.bt || {})[key], c = h('div', 'card'), hd = h('div', 'cardhead');
+  hd.append(h('h3', '', title || 'この選び方の成績'), h('span', 'label', fLabel()));
+  c.append(hd, h('span', 'label', `${isoMd(A.bt_period[0])}〜${isoMd(A.bt_period[1])}に、毎日その日より前のデータだけで選んでいたら（選び方は${isoMd(A.bt_tune[0])}〜${isoMd(A.bt_tune[1])}で決めたもの）`));
+  if (!s) { c.append(h('p', 'note', 'この期間、条件を満たす台は1台も出ませんでした。')); return c; }
+  const g = h('div', 'qbt');
+  const cell = (l, v, cls, sub) => { const d = h('div'); d.append(h('span', '', l), h('b', cls || '', v), h('span', '', sub)); g.append(d); };
+  cell('狙い台の平均差枚', sgn(s.avg), tone(s.avg), `店全体の平均 ${sgn(s.base)}`);
+  cell('勝率', s.win + '%', '', `延べ${num(s.n)}台`);
+  cell('狙い台が出た日', `${s.days}日`, '', `1日あたり${(s.n / s.days).toFixed(1)}台`);
+  cell('合計差枚', sgn(s.total), tone(s.total), `1番手だけなら平均${sgn(s.top1)}`);
+  c.append(g);
+  const notes = [];
+  if (s.n < 30) notes.push(`延べ${s.n}台と少ないので、たまたまの差が大きい数字です。`);
+  if (s.avg < 500) notes.push('この期間は平均が +500 に届いていません。');
+  if (notes.length) c.append(h('p', 'note', notes.join('')));
+  return c;
+}
+function viewAI(A) {
+  const w = h('div', 'wrap'), rows = aiRows(A), picks = aiPick(rows, 5, 10, A.th);
+  const lede = `${isoMdw(A.base)}までのデータで、${isoMdw(A.target)}に向けて選んだ台です。` + (A.base < SUMBASE() ? `この店は${isoMd(A.base)}の次の日のデータがまだありません。` : '');
+  w.append(aiHead(A, [`${isoMdw(A.target)}の狙い台`, lede]));
+  const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left');
+  const c = h('div', 'card'), ch = h('div', 'cardhead');
+  ch.append(h('h3', '', picks.length ? `期待差枚 +${num(A.th)} 以上の台` : `期待差枚 +${num(A.th)} 以上の台はありません`), h('span', 'label', picks.length ? `${picks.length}台` : ''));
+  c.append(ch, filterChips());
+  const ls = h('div', 'list');
+  if (picks.length) picks.forEach((r, i) => ls.append(aimRow(A, r, i + 1)));
+  else {
+    const ref = aiPick(rows, 5, 5);
+    if (ref.length) { c.append(h('p', 'note', '参考に、総合順位の上位5台を出します（+500 未満）。')); ref.forEach((r, i) => ls.append(aimRow(A, r, i + 1, true))); }
+    else ls.append(h('div', 'empty', '当てはまる台がありません'));
+  }
+  c.append(ls, h('p', 'note', '期待差枚は、過去の同じような台が次の日にどれだけ出たかからの目安です。当たる保証はありません。台番号を押すと、その台の10日間が出ます。'));
+  left.append(c, btCard(A, aiKey()));
+  // 全台の順位
+  const rc = h('div', 'card'), rh = h('div', 'cardhead'); rh.append(h('h3', '', '全台の順位'), h('span', 'label', `${rows.length}台`));
+  rc.append(rh); const rl = h('div', 'list');
+  rows.slice(0, st.mlimit).forEach((r, i) => rl.append(aimRow(A, r, i + 1, r[U_EXP] < A.th)));
+  rc.append(rl);
+  if (rows.length > st.mlimit) { const mb = btn('more', `残り${rows.length - st.mlimit}台を表示`); mb.addEventListener('click', () => { st.mlimit = 1e9; render(); }); rc.append(mb); }
+  right.append(rc); cols.append(left, right); w.append(cols);
+  return w;
+}
+function viewTable(A) {
+  const w = h('div', 'wrap'), T = A.table;
+  const from = (() => { const [y, m, d] = A.base.split('-').map(Number), x = new Date(Date.UTC(y, m - 1, d - 89)); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; })();
+  w.append(aiHead(A, ['期待値表', `${from}〜${isoMd(A.base)}の90日間に、それぞれの条件に当てはまった台の、その日の成績です。`]));
+  const c = h('div', 'card');
+  if (!T.length) { c.append(h('div', 'empty', 'データが足りません')); w.append(c); return w; }
+  const all = T[0], base = all[4];
+  const wrap = h('div', 'xtw'), tb = h('table', 'xt'), th = h('thead'), tr = h('tr');
+  ['条件', '延べ台数', '平均差枚', '機械割', '勝率'].forEach(x => tr.append(h('th', '', x))); th.append(tr); tb.append(th);
+  const bd = h('tbody'); let g = null;
+  T.forEach(r => {
+    if (r[0] !== g) { g = r[0]; const gr = h('tr', 'grp'), td = h('td', '', g); td.colSpan = 5; gr.append(td); bd.append(gr); }
+    const x = h('tr');
+    x.append(h('td', '', r[1]), h('td', '', num(r[2])));
+    const dv = h('td', tone(r[3]), sgn(r[3]));
+    const kw = h('td', '', r[4] == null ? '—' : r[4].toFixed(1) + '%');
+    if (r[4] != null && base != null && r !== all) { const dlt = r[4] - base; if (Math.abs(dlt) >= .3) { kw.classList.add(dlt > 0 ? 'hp' : 'hn'); kw.style.setProperty('--a', Math.round(Math.min(1, Math.abs(dlt) / 3) * 45 + 8) + '%'); } }
+    x.append(dv, kw, h('td', '', r[5].toFixed(1) + '%'));
+    bd.append(x);
+  });
+  tb.append(bd); wrap.append(tb);
+  c.append(wrap, h('p', 'note', `機械割は G数×3枚を投入として計算した目安で、色は店全体（${base == null ? '—' : base.toFixed(1) + '%'}）より高い・低い条件です。みんレポのG数はボーナス中も数えるので、100%からの差は実際より小さめに出ます。台数が少ない条件（30台未満）は出していません。`));
+  w.append(c);
+  return w;
+}
+function viewModels(A) {
+  const w = h('div', 'wrap'), rows = aiRows(A), by = new Map();
+  rows.forEach(r => { if (!by.has(r[U_M])) by.set(r[U_M], []); by.get(r[U_M]).push(r); });
+  const bm = (A.bt || {}).models || {};
+  const arr = [...by.entries()].map(([m, rs]) => ({ m, name: A.models[m], rs, top: aiPick(rs, 5, 5), best: rs[0][U_EXP] }))
+    .sort((a, b) => isFocus(A.id, b.name) - isFocus(A.id, a.name) || b.best - a.best || b.rs.length - a.rs.length);
+  w.append(aiHead(A, [`機種別（${isoMdw(A.target)}）`, '機種ごとに、総合順位の高い5台までと期待差枚です。+500 以上の台に色が付きます。']));
+  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '機種ごとの狙い台'), h('span', 'label', `${arr.length}機種`));
+  c.append(ch, filterChips());
+  const ml = h('div', 'mlist');
+  arr.slice(0, st.mlimit).forEach(({ m, name, rs, top }) => {
+    const mc = h('div', 'mcard'), t = h('h4', '', name);
+    if (isFocus(A.id, name)) t.append(h('span', 'badge', '注目'));
+    const ok = top.filter(r => r[U_EXP] >= A.th).length;
+    if (ok) t.append(h('span', 'badge', `狙い ${ok}台`));
+    mc.append(t);
+    const b = bm[name];
+    mc.append(h('div', 'st', `${rs.length}台` + (b ? ` · 答え合わせ: 狙い台の平均 ${sgn(b.avg)}枚（この機種の平均 ${sgn(b.base)}）、勝率${b.win}%、延べ${b.n}台` : '')));
+    const us = h('div', 'us');
+    top.forEach(r => { const ub = btn(r[U_EXP] >= A.th ? 'ok' : ''); ub.append(h('b', '', r[U_UNIT]), ' ' + sgn(r[U_EXP])); ub.setAttribute('aria-label', `${r[U_UNIT]}番 期待差枚${sgn(r[U_EXP])}`); ub.addEventListener('click', () => openUnitAI(A, r)); us.append(ub); });
+    const go2 = btn('chip', '10日間の台データ'); go2.addEventListener('click', () => { st.mname = name; LS.set('hp-mname', name); go('model', A.id); });
+    mc.append(us, go2); ml.append(mc);
+  });
+  c.append(ml);
+  if (arr.length > st.mlimit) { const mb = btn('more', `残り${arr.length - st.mlimit}機種を表示`); mb.addEventListener('click', () => { st.mlimit = 1e9; render(); }); c.append(mb); }
+  c.append(h('p', 'note', '「答え合わせ」は、その機種の中で上位5台のうち +500 以上だった台の、10/1〜12/2 の実際の成績です（延べ20台以上の機種だけ）。'));
+  w.append(c);
+  return w;
+}
+const SUMBASE = () => (SUM && SUM.base) || '';
+async function openUnitAI(A, r) {
+  const extra = si => {
+    const rk = A.units.indexOf(r) + 1;
+    si.append(h('p', 'note', `${isoMdw(A.target)}の期待差枚 ${sgn(r[U_EXP])}枚 · 店内の総合順位 ${rk}位／${A.units.length}台`));
+  };
+  let S = SC[A.id];
+  if (!S) {
+    openSheet(si => { si.append(sheetHead(`${r[U_UNIT]}番`, `${A.name}・${A.models[r[U_M]]}`)); extra(si); si.append(h('p', 'note', '台データを読み込み中…')); });
+    try { S = await loadStore(A.id); } catch (e) { return; }
+  }
+  const u = S.units.indexOf(r[U_UNIT]);
+  if (u < 0) return;
+  openUnit(S, u, N - 1, extra);
+}
+
 /* ---------- シート ---------- */
 const sheet = $('sheet');
 function openSheet(build) { const si = $('sheetIn'); si.textContent = ''; si.append(h('div', 'grab')); build(si); if (!sheet.open) { try { sheet.showModal(); } catch (e) { sheet.setAttribute('open', ''); } } sheet.scrollTop = 0; }
 function closeSheet() { try { sheet.close(); } catch (e) { sheet.removeAttribute('open'); } }
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 function sheetHead(title, sub) { const d = h('div', 'shead'), a = h('div'); a.append(h('h3', '', title)); if (sub) a.append(h('p', '', sub)); const x = btn('xbtn'); x.innerHTML = ICON_X; x.setAttribute('aria-label', '閉じる'); x.addEventListener('click', closeSheet); d.append(a, x); return d; }
-function openUnit(S, u, t) {
+function openUnit(S, u, t, extra) {
   t = Math.min(t, N - 1);
   openSheet(si => {
     const m = modelNear(S, u, t + 1);
     si.append(sheetHead(`${S.units[u]}番`, `${S.name}・${m >= 0 ? S.models[m] : '機種不明'}`));
+    if (extra) extra(si);
     si.append(h('span', 'label', '差枚'), barChart(itemsFor(t, i => S.d[u][i]), 'diff', 'sm'));
     si.append(h('span', 'label', 'G数'), barChart(itemsFor(t, i => S.g[u][i]), 'g', 'sm'));
     const tb = h('table', 'tbl'), hr = h('tr'); ['日付', '機種', 'G数', '差枚'].forEach(x => hr.append(h('th', '', x))); const th = h('thead'); th.append(hr); tb.append(th);
@@ -670,7 +874,9 @@ $('dNext').addEventListener('click', () => setDay(st.t + 1));
 $('dIn').addEventListener('change', () => { const v = $('dIn').value; if (!v) return; let i = DAYS.indexOf(v); if (i < 0) { i = DAYS.findIndex(d => d > v); i = i < 0 ? N - 1 : Math.max(0, i - 1); } setDay(i); });
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 document.addEventListener('keydown', e => { if (sheet.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowLeft') setDay(st.t - 1); if (e.key === 'ArrowRight') setDay(st.t + 1); });
-fetch('data/index.json').then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).then(ix => {
+const sumP = fetch('data/ai/summary.json').then(r => r.ok ? r.json() : null).catch(() => null);
+fetch('data/index.json').then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json(); }).then(async ix => {
+  SUM = await sumP;
   DAYS = ix.days; N = DAYS.length; STORES = ix.stores; st.t = N - 1;
   if (!STORES.some(s => s.id === st.sid)) st.sid = STORES[0].id;
   fromHash(); render();
