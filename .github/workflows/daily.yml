@@ -1,0 +1,33 @@
+name: 毎朝の台データ更新
+# シート（本人の Apps Script 受け口）→ raw/ → サイトのデータ・狙い台 → push（GitHub Pages が自動で更新）
+on:
+  schedule:
+    - cron: '35 22 * * *'  # 毎朝 7:35（日本時間）。パソコン側の取得は 7:20 まで
+    - cron: '30 0 * * *'   # 9:30 にもう一度。遅れて入った店を拾う（新しい行が無ければ何もしない）
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: daily-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q lightgbm pandas numpy
+      - name: シートを読んでサイトを更新
+        env:
+          GAS_URL: ${{ secrets.GAS_URL }}
+          GAS_TOKEN: ${{ secrets.GAS_TOKEN }}
+        run: sh tools/ci_update.sh | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Pages の作り直しを念のため頼む
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" >/dev/null || true

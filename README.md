@@ -15,13 +15,17 @@
 python3 tools/build.py && python3 tools/make_index.py
 ```
 
-## 毎日の更新
+## 毎日の更新（GitHub Actions・自動）
 
-スプレッドシート（ドライブ「Happy札幌市内」/過去データ）の続きの行を読み、`raw/` に足してページを作り直す。
-手順は `tools/ROUTINE.md`。`sync_state.json` に店ごとのシートIDと、次に読む行が入っている。
+`.github/workflows/daily.yml` が毎朝7:35と9:30（日本時間）に動く。Claude は使わない。
 
-```
-python3 tools/plan_reads.py      # 店ごとに読む範囲を出す
-# → 読み出し結果を incoming/<店名>@<行>.json に置く（毎日のCSVをそのまま置いてもよい）
-sh tools/update_site.sh          # 足して、作り直して、push
-```
+1. `tools/fetch_sheets.py` … 本人の Apps Script 受け口（action:'read'、`tools/gas/read.gs`）で、19店のシートの続きの行を読む
+2. `tools/ingest.py` … `raw/` に足す（同じ日付・台番号は置き換え）。新しい行が無ければここで終わる
+3. `tools/build.py`・`tools/make_index.py`・`tools/ai/ai.py` … サイトのデータと翌日の狙い台を作り直す
+4. push → GitHub Pages（https://sat0121.github.io/happy-data-2026/ ）が更新される
+
+受け口の URL と合言葉は、リポジトリの Secrets（`GAS_URL`・`GAS_TOKEN`）にだけ置く。ここには書かない。
+手で動かすときは Actions タブの「毎朝の台データ更新」→ Run workflow。
+`sync_state.json` に店ごとのシートIDと、次に読む行が入っている。
+
+以前の手作業の流れ（`tools/plan_reads.py`・`tools/update_site.sh`・`tools/ROUTINE.md`）も残してある。
