@@ -18,6 +18,20 @@ const num = v => v == null || isNaN(v) ? '—' : nf.format(Math.round(v));
 const pct = v => v == null || isNaN(v) ? '—' : Math.round(v) + '%';
 const tone = v => v == null ? '' : v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 const ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const ICONS = {
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  right: '<path d="M9 6l6 6-6 6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  up: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  down: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+  chart: '<path d="M4 4v15a1 1 0 0 0 1 1h15"/><path d="M9 16v-4M13 16V8M17 16v-6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+  flame: '<path d="M12 3c.5 3 3 4.5 4.5 7A6 6 0 1 1 6 13c0-2 1-3.2 2-4 0 2 1 3 2 3 0-3 .5-6 2-9z"/>',
+  sort: '<path d="M7 4v16M3.5 16.5 7 20l3.5-3.5M17 20V4M13.5 7.5 17 4l3.5 3.5"/>'
+};
+const ico = (n, cls) => `<svg class="i${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+function icT(tag, cls, name, txt) { const e = h(tag, cls); e.insertAdjacentHTML('afterbegin', ico(name)); e.append(txt); return e; }
 const ICON_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 
 /* ---------- データ ---------- */
@@ -89,7 +103,7 @@ function fromHash() {
 function setDay(t) { st.t = Math.max(0, Math.min(N - 1, t)); render(); }
 function updateBar() {
   $('dPrev').disabled = st.t <= 0; $('dNext').disabled = st.t >= N - 1;
-  const inp = $('dIn'); inp.min = DAYS[0]; inp.max = DAYS[N - 1]; inp.value = DAYS[st.t];
+  const inp = $('dIn'); inp.min = DAYS[0]; inp.max = DAYS[N - 1]; inp.value = DAYS[st.t]; $('dTxt').textContent = md(st.t);
   const w = wdOf(st.t), el = $('dW'); el.textContent = WD[w]; el.className = 'wd' + (w === 6 ? ' sat' : w === 0 ? ' sun' : '');
   document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === st.view ? 'page' : 'false'));
   document.querySelector('.datectl').style.visibility = st.view === 'store' && st.stab !== 'data' ? 'hidden' : '';
@@ -187,7 +201,7 @@ function listRow(name, nameSmall, sub, v, met, sparkVals, maxAbs, onClick) {
 }
 function metChart(t, met, getDay) {
   const c = h('div', 'card'), hd = h('div', 'cardhead');
-  hd.append(h('h3', '', '10日分の推移'), h('span', 'label', `${md(win10(t)[0])}〜${md(t)}`));
+  hd.append(icT('h3', 'ih', 'chart', '10日分の推移'), h('span', 'label', `${md(win10(t)[0])}〜${md(t)}`));
   c.append(hd, seg(Object.entries(METS).map(([k, v]) => [k, v[0]]), met, v => { st.met = v; LS.set('hp-met', v); render(); }, '指標'), barChart(itemsFor(t, i => val(getDay(i), met)), METS[met][1]));
   return c;
 }
@@ -216,41 +230,62 @@ function viewDay() {
   const ld = h('p', 'lede');
   if (cd) { ld.append('全店の平均は '); ld.append(h('b', tone(val(cd, 'avg')), sgn(val(cd, 'avg')) + '枚')); if (best) { ld.append('。いちばん出たのは'); ld.append(h('b', '', best.s.name)); ld.append(`（平均${sgn(val(best.x, 'avg'))}枚）`); } }
   else ld.append('この日はどの店もデータがありません。');
-  hd.append(ld); w.append(hd);
-  const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left');
-  // 全店の合計差枚
-  let yr = 0, mo = 0; const ym = DAYS[t].slice(0, 7);
-  for (let i = 0; i <= t; i++) { const x = chainDay(i); if (!x) continue; yr += x[1]; if (DAYS[i].startsWith(ym)) mo += x[1]; }
-  const hero = h('div', 'hero'); hero.append(h('span', '', `全店の合計差枚（${md(t)}）`), h('b', '', cd ? sgn(cd[1]) + '枚' : 'データなし'));
-  if (cd && pd >= 0) { const dl = cd[1] - chainDay(pd)[1]; hero.append(h('span', 'chipn' + (dl < 0 ? ' neg' : ''), `前日比 ${sgn(dl)}枚`)); }
-  const two = h('div', 'two');
-  [[`${+ym.slice(5)}月の累計`, mo], [`${DAYS[0].slice(0, 4)}年の累計（1/1〜）`, yr]].forEach(([l, v]) => { const d = h('div'); d.append(h('small', '', l), h('b', '', sgn(v) + '枚')); two.append(d); });
-  hero.append(two); if (cd) hero.append(h('small', '', `${num(cd[0])}台・平均${num(val(cd, 'g'))}G・プラス${num(cd[3])}台`));
-  left.append(hero, kpis(cd, pd >= 0 ? chainDay(pd) : null), metChart(t, st.met, chainDay));
-  // 店ボタン
-  const c = h('div', 'card'), ch = h('div', 'cardhead'); ch.append(h('h3', '', '店舗を見る'), h('span', 'label', `${STORES.length}店`));
-  const so = st.tsort, tgt = SUM ? isoMdw(SUM.target) : '';
-  c.append(ch, chips([['aim', '狙い台が多い順'], ['avg', '平均差枚順'], ['sum', '総差枚順'], ['win', '勝率順']], so, v => { st.tsort = v; LS.set('hp-tsort', v); render(); }, '並べ替え', true));
+  hd.append(ld);
+  // データの日付と、狙い台が何日向けか
+  if (SUM) {
+    const tot = Object.values(SUM.stores).reduce((n, a) => n + (a.picks || 0), 0), stn = Object.values(SUM.stores).filter(a => a.picks).length;
+    const fr = h('div', 'fresh');
+    fr.append(icT('span', 'fchip', 'clock', `${isoMd(SUM.base)}までのデータ`), icT('span', 'fchip acc', 'target', tot ? `${isoMd(SUM.target)}の狙い台 ${stn}店・${tot}台` : `${isoMd(SUM.target)}の狙い台なし`));
+    hd.append(fr);
+  }
+  w.append(hd);
+  const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left right');
+  // 店舗（スマホでは一番上）
+  const c = h('div', 'card'), ch = h('div', 'cardhead');
+  ch.append(icT('h3', 'ih', 'target', '店を選ぶ'), h('span', 'label', `${STORES.length}店`));
+  const so = st.tsort;
+  c.append(ch, chips([['aim', '狙い台が多い順'], ['avg', '平均差枚順'], ['sum', '総差枚順'], ['win', '勝率順']], so, v => { st.tsort = v; LS.set('hp-tsort', v); render(); }, '並べ替え'));
   const ai = id => (SUM && SUM.stores[id]) || null;
   const list = STORES.map(s => ({ s, x: s.day[t], a: ai(s.id) }));
   const key = r => so === 'aim' ? (r.a ? r.a.picks * 1e5 + r.a.top : -1e9) : (r.x ? val(r.x, so) : -1e12);
   list.sort((p, q) => key(q) - key(p));
   const g = h('div', 'tgrid');
   list.forEach(({ s, x, a }) => {
-    const b = btn(''), met = so === 'aim' ? 'sum' : so, v = x ? val(x, met) : null;
-    b.append(h('b', '', s.name), h('span', 'v ' + (met === 'win' ? '' : tone(v)), x ? fmtMet(v, met) : 'データなし'), h('small', '', x ? (met === 'sum' ? `平均${sgn(val(x, 'avg'))} · 勝率${pct(val(x, 'win'))}` : `総${sgn(x[1])} · ${num(x[0])}台`) : ''));
-    if (a) b.append(h('small', a.picks ? 'aim' : '', a.picks ? `${isoMd(SUM.target)}の狙い台 ${a.picks}台` : `狙い台なし（最高${sgn(a.top)}）`));
-    b.setAttribute('aria-label', `${s.name}を見る`);
+    const b = btn(''), met = so === 'aim' ? 'avg' : so, v = x ? val(x, met) : null;
+    const top = h('div', 'tt'); top.append(h('b', '', s.name));
+    if (a) { const p = h('span', 'pk' + (a.picks ? ' on' : '')); p.insertAdjacentHTML('afterbegin', ico('target')); p.append(a.picks ? `${a.picks}台` : 'なし'); top.append(p); }
+    b.append(top, h('span', 'v ' + (met === 'win' ? '' : tone(v)), x ? fmtMet(v, met) : 'データなし'));
+    b.append(h('small', '', x ? (met === 'avg' ? `平均差枚 · 勝率${pct(val(x, 'win'))}` : met === 'win' ? `勝率 · 平均${sgn(val(x, 'avg'))}` : `${METS[met][0]} · 平均${sgn(val(x, 'avg'))}`) : ''));
+    b.setAttribute('aria-label', `${s.name}を見る` + (a ? `（狙い台${a.picks}台）` : ''));
     b.addEventListener('click', () => go('store', s.id)); g.append(b);
   });
-  c.append(g, h('p', 'note', SUM ? `狙い台は ${isoMdw(SUM.base)}までのデータで ${tgt}に向けて選んだ、期待差枚 +${num(SUM.th)} 以上の台の数です。` : '狙い台のデータはまだありません。'));
+  c.append(g, h('p', 'note', SUM ? `的のマークは、${isoMdw(SUM.base)}までのデータで ${isoMdw(SUM.target)}に向けて選んだ、期待差枚 +${num(SUM.th)} 以上の台の数です。数字は${md(t)}の${METS[so === 'aim' ? 'avg' : so][0]}です。` : '狙い台のデータはまだありません。'));
   right.append(c);
-  if (SUM && SUM.chain_bt && SUM.chain_bt.all) {
-    const cb = SUM.chain_bt.all, bc = h('div', 'card'); bc.append(h('h3', '', '狙い台の答え合わせ（全店）'));
-    bc.append(h('p', 'note', `${isoMd(SUM.bt_period[0])}〜${isoMd(SUM.bt_period[1])}に毎日その日より前のデータだけで選んでいたら、狙い台は延べ${num(cb.n)}台で平均${sgn(cb.avg)}枚（全台の平均は${sgn(cb.base)}枚）、勝率${cb.win}%でした。店ごとの成績は各店の「狙い台」にあります。`));
-    right.append(bc);
+  // 全店の数字（合計・前日比・累計・平均）を1枚に
+  let yr = 0, mo = 0; const ym = DAYS[t].slice(0, 7);
+  for (let i = 0; i <= t; i++) { const x = chainDay(i); if (!x) continue; yr += x[1]; if (DAYS[i].startsWith(ym)) mo += x[1]; }
+  const hero = h('div', 'hero'), hh = h('div', 'hh');
+  hh.append(h('span', '', `全店の合計差枚（${md(t)}）`));
+  if (cd && pd >= 0) { const dl = cd[1] - chainDay(pd)[1], cp = h('span', 'chipn' + (dl < 0 ? ' neg' : '')); cp.insertAdjacentHTML('afterbegin', ico(dl < 0 ? 'down' : 'up')); cp.append(`前日比 ${sgn(dl)}`); hh.append(cp); }
+  hero.append(hh, h('b', 'big ' + (cd ? tone(cd[1]) : ''), cd ? sgn(cd[1]) + '枚' : 'データなし'));
+  if (cd) {
+    const sg = h('div', 'hstats');
+    [['平均差枚', sgn(val(cd, 'avg')), tone(val(cd, 'avg'))], ['平均G数', num(val(cd, 'g')), ''], ['勝率', pct(val(cd, 'win')), ''], ['台数', num(cd[0]), '']]
+      .forEach(([l, v, cl]) => { const d = h('div'); d.append(h('small', '', l), h('b', cl, v)); sg.append(d); });
+    hero.append(sg);
   }
-  cols.append(left, right); w.append(cols);
+  const two = h('div', 'two');
+  [[`${+ym.slice(5)}月の累計`, mo], [`${DAYS[0].slice(0, 4)}年の累計`, yr]].forEach(([l, v]) => { const d = h('div'); d.append(h('small', '', l), h('b', tone(v), sgn(v) + '枚')); two.append(d); });
+  hero.append(two);
+  left.append(hero, metChart(t, st.met, chainDay));
+  if (SUM && SUM.chain_bt && SUM.chain_bt.all) {
+    const cb = SUM.chain_bt.all, bc = h('div', 'card'); bc.append(icT('h3', 'ih', 'check', '狙い台の答え合わせ（全店）'));
+    const g2 = h('div', 'qbt');
+    [['狙い台の平均', sgn(cb.avg), tone(cb.avg), `全台の平均 ${sgn(cb.base)}`], ['勝率', cb.win + '%', '', `延べ${num(cb.n)}台`]].forEach(([l, v, cl, sb]) => { const d = h('div'); d.append(h('span', '', l), h('b', cl, v), h('span', '', sb)); g2.append(d); });
+    bc.append(g2, h('p', 'note', `${isoMd(SUM.bt_period[0])}〜${isoMd(SUM.bt_period[1])}に、毎日その日より前のデータだけで選んでいたらの成績です。店ごとの成績は各店の「狙い台」にあります。`));
+    left.append(bc);
+  }
+  cols.append(right, left); w.append(cols);
   return w;
 }
 
@@ -397,20 +432,20 @@ function aiHead(A, sub) {
 function aimRow(A, r, rank, weak) {
   const b = btn('aimrow' + (weak ? ' weak' : '')), u = h('div', 'u', r[U_UNIT] + '番');
   const tags = []; if (r[U_SM]) tags.push('スマスロ'); if (r[U_OK]) tags.push('沖スロ');
-  const m = h('div', 'm', A.models[r[U_M]]); if (isFocus(A.id, A.models[r[U_M]])) m.append(h('span', 'badge', '注目'));
+  const m = h('div', 'm', A.models[r[U_M]]); if (isFocus(A.id, A.models[r[U_M]])) { const bd = h('span', 'badge'); bd.insertAdjacentHTML('afterbegin', ico('flame')); bd.append('注目'); m.append(bd); }
   const ev = h('div', 'ev ' + (weak ? '' : 'pos'), sgn(r[U_EXP])); ev.append(h('small', '', '期待差枚'));
-  const f = [];
-  f.push('前日 ' + (r[U_D1] == null ? 'データなし' : `${sgn(r[U_D1])}枚・${num(r[U_G1])}G`));
-  if (r[U_MI]) f.push(`${r[U_MI]}日連続マイナス`); else if (r[U_PL]) f.push(`${r[U_PL]}日連続プラス`);
-  if (r[U_D7] != null) f.push(`7日 ${sgn(r[U_D7])}枚・平均${num(r[U_G7])}G`);
-  b.append(h('div', 'rk', rank), u, ev, m, h('div', 'f', f.join(' · ')));
+  const f = h('div', 'f'), fc = (txt, cls) => f.append(h('span', cls || '', txt));
+  fc(r[U_D1] == null ? '前日 データなし' : `前日 ${sgn(r[U_D1])}・${num(r[U_G1])}G`, r[U_D1] == null ? '' : tone(r[U_D1]));
+  if (r[U_MI]) fc(`${r[U_MI]}日連続−`, 'neg'); else if (r[U_PL]) fc(`${r[U_PL]}日連続+`, 'pos');
+  if (r[U_D7] != null) fc(`7日 ${sgn(r[U_D7])}・平均${num(r[U_G7])}G`, tone(r[U_D7]));
+  b.append(h('div', 'rk', rank), u, ev, m, f);
   b.setAttribute('aria-label', `${r[U_UNIT]}番 ${A.models[r[U_M]]} 期待差枚${sgn(r[U_EXP])}`);
   b.addEventListener('click', () => openUnitAI(A, r));
   return b;
 }
 function btCard(A, key, title) {
   const s = (A.bt || {})[key], c = h('div', 'card'), hd = h('div', 'cardhead');
-  hd.append(h('h3', '', title || 'この選び方の成績'), h('span', 'label', fLabel()));
+  hd.append(icT('h3', 'ih', 'check', title || 'この選び方の成績'), h('span', 'label', fLabel()));
   c.append(hd, h('span', 'label', `${isoMd(A.bt_period[0])}〜${isoMd(A.bt_period[1])}に、毎日その日より前のデータだけで選んでいたら（選び方は${isoMd(A.bt_tune[0])}〜${isoMd(A.bt_tune[1])}で決めたもの）`));
   if (!s) { c.append(h('p', 'note', 'この期間、条件を満たす台は1台も出ませんでした。')); return c; }
   const g = h('div', 'qbt');
@@ -432,7 +467,7 @@ function viewAI(A) {
   w.append(aiHead(A, [`${isoMdw(A.target)}の狙い台`, lede]));
   const cols = h('div', 'cols'), left = h('div', 'left'), right = h('div', 'left');
   const c = h('div', 'card'), ch = h('div', 'cardhead');
-  ch.append(h('h3', '', picks.length ? `期待差枚 +${num(A.th)} 以上の台` : `期待差枚 +${num(A.th)} 以上の台はありません`), h('span', 'label', picks.length ? `${picks.length}台` : ''));
+  ch.append(icT('h3', 'ih', 'target', picks.length ? `期待差枚 +${num(A.th)} 以上の台` : `期待差枚 +${num(A.th)} 以上の台はありません`), h('span', 'label', picks.length ? `${picks.length}台` : ''));
   c.append(ch, filterChips());
   const ls = h('div', 'list');
   if (picks.length) picks.forEach((r, i) => ls.append(aimRow(A, r, i + 1)));
@@ -444,7 +479,7 @@ function viewAI(A) {
   c.append(ls, h('p', 'note', '期待差枚は、過去の同じような台が次の日にどれだけ出たかからの目安です。当たる保証はありません。台番号を押すと、その台の10日間が出ます。'));
   left.append(c, btCard(A, aiKey()));
   // 全台の順位
-  const rc = h('div', 'card'), rh = h('div', 'cardhead'); rh.append(h('h3', '', '全台の順位'), h('span', 'label', `${rows.length}台`));
+  const rc = h('div', 'card'), rh = h('div', 'cardhead'); rh.append(icT('h3', 'ih', 'list', '全台の順位'), h('span', 'label', `${rows.length}台`));
   rc.append(rh); const rl = h('div', 'list');
   rows.slice(0, st.mlimit).forEach((r, i) => rl.append(aimRow(A, r, i + 1, r[U_EXP] < A.th)));
   rc.append(rl);
@@ -873,6 +908,7 @@ sheet.addEventListener('close', () => { if (st.view === 'search') render(); });
 document.querySelectorAll('#nav button').forEach(b => b.addEventListener('click', () => go(b.dataset.v)));
 $('dPrev').addEventListener('click', () => setDay(st.t - 1));
 $('dNext').addEventListener('click', () => setDay(st.t + 1));
+$('dIn').addEventListener('click', e => { try { e.target.showPicker(); } catch (x) {} });
 $('dIn').addEventListener('change', () => { const v = $('dIn').value; if (!v) return; let i = DAYS.indexOf(v); if (i < 0) { i = DAYS.findIndex(d => d > v); i = i < 0 ? N - 1 : Math.max(0, i - 1); } setDay(i); });
 window.addEventListener('hashchange', () => { fromHash(); render(); });
 document.addEventListener('keydown', e => { if (sheet.open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; if (e.key === 'ArrowLeft') setDay(st.t - 1); if (e.key === 'ArrowRight') setDay(st.t + 1); });

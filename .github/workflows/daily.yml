@@ -25,6 +25,7 @@ jobs:
         env:
           GAS_URL: ${{ secrets.GAS_URL }}
           GAS_TOKEN: ${{ secrets.GAS_TOKEN }}
+        shell: bash  # pipefail: 設定漏れなどで止まったら、失敗として表示する
         run: sh tools/ci_update.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Pages の作り直しを念のため頼む
         if: success()

@@ -368,12 +368,65 @@ dialog.sheet{background:light-dark(#EDEDEA,#181817)}
 .heat.pin th:nth-child(2) small{color:var(--onacc)}
 .heat.pin td.cur{border-radius:6px}
 .heat td:first-child button{border-radius:999px;background:var(--glass2);border:1px solid var(--edge)}
+
+/* ===== 2026-12 見やすさの手直し（アイコン・朝の店選びを先頭に） ===== */
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ih{display:flex;align-items:center;gap:8px}
+.ih svg.i{width:20px;height:20px;color:var(--ink2)}
+/* 日付: 「12/2 水」を自前で表示し、押すとカレンダー */
+.dlab{position:relative;cursor:pointer;min-width:5.6em;justify-content:center}
+.dtxt{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.dlab input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+.dlab input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.datectl:focus-within{outline:3px solid var(--pri);outline-offset:2px}
+/* データの日付・狙い台の日 */
+.fresh{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--glass2);border:1px solid var(--edge);color:var(--ink2)}
+.fchip svg.i{width:16px;height:16px}
+.fchip.acc{background:var(--acc);color:var(--onacc);border-color:transparent}
+.title{font-size:clamp(26px,5.2vw,40px)}
+/* スマホ・タブレットは店選びを一番上に。広い画面は右に一覧 */
+.cols>.right{order:-1}
+@media(min-width:1100px){.cols>.right{order:1}}
+/* 店のタイル */
+.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:600px){.tgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}}
+.tgrid button{padding:12px 12px 12px 14px;gap:4px;min-height:96px}
+.tgrid .tt{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tgrid .tt b{font-size:16px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgrid .pk{flex:none;display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px 0 6px;border-radius:999px;font-size:12px;font-weight:700;background:var(--s3);color:var(--ink2);font-variant-numeric:tabular-nums}
+.tgrid .pk svg.i{width:14px;height:14px}
+.tgrid .pk.on{background:var(--acc);color:var(--onacc)}
+.tgrid .v{font-size:26px;line-height:1.1}
+.tgrid small{font-size:12px}
+/* 全店の数字 */
+.hero{gap:6px;padding:18px}
+.hero .hh{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hero .chipn{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.hero .chipn svg.i{width:15px;height:15px}
+.hero b.big{font-size:clamp(40px,11vw,64px)}
+.hero b.big.pos,.hero .two b.pos{color:var(--pos)}.hero b.big.neg,.hero .two b.neg{color:var(--neg)}
+.hstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 0;border-block:1px solid var(--line);margin-top:2px}
+.hstats div{display:grid;gap:1px}
+.hstats small{font-size:11px;color:var(--ink2)}
+.hstats b{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hero .two{margin-top:2px;gap:24px}
+/* 狙い台の行: 詳しい数字は小さなチップに */
+.aimrow{padding:12px 14px;gap:4px 12px}
+.aimrow .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.aimrow .f{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.aimrow .f span{font-size:12px;line-height:1;padding:5px 8px;border-radius:999px;background:var(--s3);color:var(--ink2);white-space:nowrap}
+.aimrow .f span.pos{color:var(--pos)}.aimrow .f span.neg{color:var(--neg)}
+.aimrow .rk{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--s3);font-size:13px;padding:0;align-self:start;margin-top:1px}
+.aimrow:not(.weak) .rk{background:var(--acc);color:var(--onacc)}
+.badge{display:inline-flex;align-items:center;gap:2px;margin-left:0}
+.badge svg.i{width:12px;height:12px}
 </style>
 
 <div class="app">
   <nav class="nav" id="nav" aria-label="表示の切り替え">
     <div class="rail-brand" aria-hidden="true">H</div>
-    <button type="button" data-v="day"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>トップ</button>
+    <button type="button" data-v="day"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-6h-7v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg></span>トップ</button>
     <button type="button" data-v="store"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l1.5-5h13L20 10M4 10v10h16V10M4 10h16M9 20v-5h6v5"/></svg></span>店舗</button>
     <button type="button" data-v="model"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="14" height="17" rx="2.5"/><rect x="7" y="7" width="8" height="5" rx="1"/><path d="M18 9h2v5M7 16h3"/></svg></span>機種</button>
     <button type="button" data-v="search"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span>条件で探す</button>
@@ -383,7 +436,7 @@ dialog.sheet{background:light-dark(#EDEDEA,#181817)}
       <h1 class="brand">Happy <span>2026</span></h1>
       <div class="datectl">
         <button type="button" id="dPrev" aria-label="前の日"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <label><input type="date" id="dIn" aria-label="日付"><span class="wd" id="dW"></span></label>
+        <label class="dlab"><span class="dtxt" id="dTxt"></span><span class="wd" id="dW"></span><input type="date" id="dIn" aria-label="日付を選ぶ"></label>
         <button type="button" id="dNext" aria-label="次の日"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       </div>
     </header>
