@@ -254,7 +254,7 @@ function viewDay() {
     const b = btn(''), met = so === 'aim' ? 'avg' : so, v = x ? val(x, met) : null;
     const top = h('div', 'tt'); top.append(h('b', '', s.name));
     if (a) { const p = h('span', 'pk' + (a.picks ? ' on' : '')); p.insertAdjacentHTML('afterbegin', ico('target')); p.append(a.picks ? `${a.picks}台` : 'なし'); top.append(p); }
-    b.append(top, h('span', 'v ' + (met === 'win' ? '' : tone(v)), x ? fmtMet(v, met) : 'データなし'));
+    b.append(top, h('span', 'v ' + (x ? (met === 'win' ? '' : tone(v)) : 'na'), x ? fmtMet(v, met) : 'データなし'));
     b.append(h('small', '', x ? (met === 'avg' ? `平均差枚 · 勝率${pct(val(x, 'win'))}` : met === 'win' ? `勝率 · 平均${sgn(val(x, 'avg'))}` : `${METS[met][0]} · 平均${sgn(val(x, 'avg'))}`) : ''));
     b.setAttribute('aria-label', `${s.name}を見る` + (a ? `（狙い台${a.picks}台）` : ''));
     b.addEventListener('click', () => go('store', s.id)); g.append(b);
@@ -435,9 +435,9 @@ function aimRow(A, r, rank, weak) {
   const m = h('div', 'm', A.models[r[U_M]]); if (isFocus(A.id, A.models[r[U_M]])) { const bd = h('span', 'badge'); bd.insertAdjacentHTML('afterbegin', ico('flame')); bd.append('注目'); m.append(bd); }
   const ev = h('div', 'ev ' + (weak ? '' : 'pos'), sgn(r[U_EXP])); ev.append(h('small', '', '期待差枚'));
   const f = h('div', 'f'), fc = (txt, cls) => f.append(h('span', cls || '', txt));
-  fc(r[U_D1] == null ? '前日 データなし' : `前日 ${sgn(r[U_D1])}・${num(r[U_G1])}G`, r[U_D1] == null ? '' : tone(r[U_D1]));
+  fc(r[U_D1] == null ? '前日 データなし' : `前日 ${sgn(r[U_D1])} / ${num(r[U_G1])}G`, r[U_D1] == null ? '' : tone(r[U_D1]));
   if (r[U_MI]) fc(`${r[U_MI]}日連続−`, 'neg'); else if (r[U_PL]) fc(`${r[U_PL]}日連続+`, 'pos');
-  if (r[U_D7] != null) fc(`7日 ${sgn(r[U_D7])}・平均${num(r[U_G7])}G`, tone(r[U_D7]));
+  if (r[U_D7] != null) fc(`7日 ${sgn(r[U_D7])}`, tone(r[U_D7]));
   b.append(h('div', 'rk', rank), u, ev, m, f);
   b.setAttribute('aria-label', `${r[U_UNIT]}番 ${A.models[r[U_M]]} 期待差枚${sgn(r[U_EXP])}`);
   b.addEventListener('click', () => openUnitAI(A, r));
